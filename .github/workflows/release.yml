@@ -1,0 +1,84 @@
+# Startet, sobald ein Tag wie v2.0.0 gepusht wird:
+#  1. baut die Jar
+#  2. erstellt ein GitHub-Release mit der Jar und dem passenden CHANGELOG-Abschnitt
+#  3. lädt optional dieselbe Jar auf Modrinth und CurseForge hoch
+#     (nur wenn die Repository-Variablen MODRINTH_ID bzw. CURSEFORGE_ID gesetzt sind)
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.8.1"
+
+      - name: Version aus Tag und gradle.properties prüfen
+        id: version
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PROP="$(grep -E '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')"
+          echo "Tag: $TAG  /  gradle.properties: $PROP"
+          if [ "$TAG" != "$PROP" ]; then
+            echo "::error::Tag v$TAG passt nicht zu mod_version=$PROP in gradle.properties"
+            exit 1
+          fi
+          echo "version=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        run: |
+          gradle build --no-daemon
+          rm -f build/libs/*-sources.jar build/libs/*-dev.jar
+          ls -l build/libs
+
+      - name: Changelog-Abschnitt herausziehen
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            $0 ~ "^## \\[" v "\\]" {on=1; next}
+            on && /^## \[/ {exit}
+            on {print}
+          ' CHANGELOG.md > release-notes.md
+          [ -s release-notes.md ] || echo "Siehe CHANGELOG.md" > release-notes.md
+          cat release-notes.md
+
+      - name: GitHub-Release erstellen
+        uses: softprops/action-gh-release@v2
+        with:
+          name: SimpleAutoMod ${{ steps.version.outputs.version }}
+          body_path: release-notes.md
+          files: build/libs/*.jar
+
+      - name: Auf Modrinth / CurseForge veröffentlichen
+        if: ${{ vars.MODRINTH_ID != '' || vars.CURSEFORGE_ID != '' }}
+        uses: Kir-Antipov/mc-publish@v3.3
+        with:
+          modrinth-id: ${{ vars.MODRINTH_ID }}
+          modrinth-token: ${{ secrets.MODRINTH_TOKEN }}
+          curseforge-id: ${{ vars.CURSEFORGE_ID }}
+          curseforge-token: ${{ secrets.CURSEFORGE_TOKEN }}
+          files: build/libs/*.jar
+          name: SimpleAutoMod ${{ steps.version.outputs.version }}
+          version: ${{ steps.version.outputs.version }}
+          version-type: release
+          changelog-file: release-notes.md
+          loaders: fabric
+          game-versions: "26.3"
+          java: "25"
+          dependencies: |
+            fabric-api(required)

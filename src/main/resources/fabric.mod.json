@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "simpleautomod",
+  "version": "${version}",
+  "name": "SimpleAutoMod",
+  "description": "Serverseitige Auto-Moderation: Chat-Filter, Anti-X-Ray, Grief-Erkennung und Strafen-Eskalation (arbeitet mit SimpleJail zusammen).",
+  "authors": ["QuasarHafen"],
+  "contact": { "sources": "https://github.com/QuasarHafen/simpleautomod" },
+  "license": "MIT",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["de.smp.automod.AutoMod"]
+  },
+  "depends": {
+    "fabricloader": ">=0.18.0",
+    "minecraft": "~26.3",
+    "fabric-api": "*",
+    "java": ">=25"
+  },
+  "suggests": {
+    "simplejail": "*"
+  }
+}
