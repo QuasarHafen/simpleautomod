@@ -1,5 +1,8 @@
 # SimpleAutoMod
 
+[![Modrinth](https://img.shields.io/badge/Modrinth-simpleautomod-00AF5C?logo=modrinth)](https://modrinth.com/mod/simpleautomod)
+[![CurseForge](https://img.shields.io/badge/CurseForge-simpleautomod-F16436?logo=curseforge)](https://www.curseforge.com/minecraft/mc-mods/simpleautomod)
+[![GitHub Release](https://img.shields.io/github/v/release/QuasarHafen/simpleautomod)](https://github.com/QuasarHafen/simpleautomod/releases)
 ![Minecraft](https://img.shields.io/badge/Minecraft-26.3-62B47A)
 ![Loader](https://img.shields.io/badge/Loader-Fabric-DBD0B4)
 ![Side](https://img.shields.io/badge/Side-Server-blue)
@@ -11,18 +14,21 @@ Spieler brauchen **keine** Mod auf dem Client.
 
 ## Funktionen
 
-**Chat-Filter**
+### Chat-Filter
+
 - Verbotene Wörter (mit Leetspeak-Erkennung: `1d10t`, `iiidiooot` …), eigene Regex-Muster
 - Spam: zu viele Nachrichten in kurzer Zeit, dieselbe Nachricht immer wieder
 - Caps-Lock, Werbung (Server-IPs, fremde Domains; Whitelist für YouTube, Modrinth …)
 - Mute mit Dauer, gilt auch für `/me` und `/say`
 
-**Anti-X-Ray**
+### Anti-X-Ray
+
 - Zählt gefundene **Adern** (nicht Blöcke) pro Zeitfenster, z. B. mehr als 6 Diamant-Adern in 20 min
 - Meldung enthält, wie viel Stein dabei abgebaut wurde (wenig Stein + viele Adern = verdächtig)
 - Standardmäßig nur Meldung, keine Strafpunkte
 
-**Grief-Erkennung**
+### Grief-Erkennung
+
 - Merkt sich, wer welchen Block gesetzt hat (kompakt, `config/simpleautomod-blocks.dat`)
 - Wer viele fremde Blöcke abbaut oder viele fremde Kisten öffnet, wird gemeldet
 - Besitzer bekommen eine Sammelmeldung, wenn jemand ihre Blöcke abbaut
@@ -32,7 +38,7 @@ Spieler brauchen **keine** Mod auf dem Client.
 **Strafpunkte und Eskalation** (Standard)
 
 | Punkte | Folge |
-|---|---|
+| --- | --- |
 | 2 | Verwarnung |
 | 4 | Mute 10 min |
 | 6 | Mute 1 h |
@@ -46,7 +52,7 @@ Punkte verfallen nach 7 Tagen. Ist ein Spieler offline, wird die Strafe beim nä
 ## Befehle
 
 | Befehl | Wer | Wirkung |
-|---|---|---|
+| --- | --- | --- |
 | `/automod` | OP | Übersicht (Status, Mutes, Strafpunkte) |
 | `/automod reload` | OP | Config neu laden |
 | `/automod strikes <spieler>` | OP | Strafpunkte mit Gründen |
