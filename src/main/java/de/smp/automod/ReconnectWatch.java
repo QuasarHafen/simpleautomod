@@ -4,9 +4,13 @@ import de.smp.automod.common.ReconnectDetector;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.Util;
+import net.fabricmc.loader.api.FabricLoader;
 
+import java.io.Reader;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.Properties;
 import java.util.Map;
 import java.util.UUID;
 
@@ -21,10 +25,41 @@ final class ReconnectWatch {
     /** Wie oft ein Spieler heute (seit Serverstart) per Auto-Reconnect kam */
     private static final Map<UUID, Integer> count = new HashMap<>();
 
+    /** Eigene Aktivitaetsmessung: UUID -> {letzte Aktivitaet ms, Positions-/Blick-Hash} */
+    private static final Map<UUID, long[]> activity = new HashMap<>();
+    /** player-idle-timeout aus server.properties in Minuten (0 = aus) */
+    private static int idleTimeoutMinutes;
+
     private ReconnectWatch() {}
 
     static void reload() {
         detector.setSettings(AutoMod.config.reconnect.detection);
+        idleTimeoutMinutes = readIdleTimeout();
+    }
+
+    private static int readIdleTimeout() {
+        Path file = FabricLoader.getInstance().getGameDir().resolve("server.properties");
+        if (!Files.exists(file)) return 0;
+        try (Reader r = Files.newBufferedReader(file)) {
+            Properties props = new Properties();
+            props.load(r);
+            return Integer.parseInt(props.getProperty("player-idle-timeout", "0").trim());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** Jede Sekunde: Bewegung oder Umschauen zaehlt als Aktivitaet. */
+    static void tickActivity(MinecraftServer server) {
+        long now = System.currentTimeMillis();
+        for (ServerPlayer p : server.getPlayerList().getPlayers()) {
+            long hash = Double.hashCode(Math.floor(p.getX() * 4)) * 31L + Double.hashCode(Math.floor(p.getY() * 4));
+            hash = hash * 31 + Double.hashCode(Math.floor(p.getZ() * 4));
+            hash = hash * 31 + Float.hashCode(Math.round(p.getYRot())) * 17L + Float.hashCode(Math.round(p.getXRot()));
+            long[] a = activity.get(p.getUUID());
+            if (a == null) activity.put(p.getUUID(), new long[]{now, hash});
+            else if (a[1] != hash) { a[0] = now; a[1] = hash; }
+        }
     }
 
     private static boolean exempt(ServerPlayer p) {
@@ -42,10 +77,10 @@ final class ReconnectWatch {
 
     /** Wurde der Spieler wahrscheinlich wegen player-idle-timeout gekickt? */
     private static boolean wasIdleKick(MinecraftServer server, ServerPlayer p) {
-        int minutes = server.getPlayerIdleTimeout();
-        if (minutes <= 0) return false;
-        long idleMs = Util.getMillis() - p.getLastActionTime();
-        return idleMs >= minutes * 60_000L - 5_000L;
+        long[] a = activity.remove(p.getUUID());
+        if (idleTimeoutMinutes <= 0 || a == null) return false;
+        long idleMs = System.currentTimeMillis() - a[0];
+        return idleMs >= idleTimeoutMinutes * 60_000L - 5_000L;
     }
 
     static void onJoin(MinecraftServer server, ServerPlayer p) {

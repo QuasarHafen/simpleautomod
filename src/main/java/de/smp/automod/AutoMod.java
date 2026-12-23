@@ -128,6 +128,7 @@ public class AutoMod implements ModInitializer {
             }
         }
         if (ticks % 6000 == 0) ReconnectWatch.cleanup(); // alle 5 min
+        if (ticks % 20 == 0) ReconnectWatch.tickActivity(server);
 
         if (!pendingJoin.isEmpty()) {
             List<UUID> due = new ArrayList<>();
