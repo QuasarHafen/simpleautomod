@@ -25,9 +25,26 @@ jobs:
       - name: Build
         run: gradle build --no-daemon
 
+      - name: Jars pruefen
+        id: info
+        run: |
+          echo "version=$(grep -E '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+          rm -f build/libs/*-sources.jar build/libs/*-dev.jar
+          for j in build/libs/*.jar velocity/build/libs/*.jar; do
+            echo "== $j ($(stat -c %s "$j") Bytes)"
+            unzip -l "$j" | grep -E "fabric.mod.json|velocity-plugin.json|\.class$" | wc -l | xargs echo "   Klassen/Metadaten:"
+            unzip -p "$j" fabric.mod.json 2>/dev/null | grep -E '"(id|version|minecraft)"' || true
+            unzip -p "$j" velocity-plugin.json 2>/dev/null || true
+          done
+
       - uses: actions/upload-artifact@v4
         with:
-          name: simpleautomod-jar
-          path: |
-            build/libs/*.jar
-            velocity/build/libs/*.jar
+          name: simpleautomod-fabric-${{ steps.info.outputs.version }}
+          path: build/libs/*.jar
+          if-no-files-found: error
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: simpleautomod-velocity-${{ steps.info.outputs.version }}
+          path: velocity/build/libs/*.jar
+          if-no-files-found: error
