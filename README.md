@@ -47,6 +47,28 @@ Spieler brauchen **keine** Mod auf dem Client.
 - **Admin-Notizen** pro Spieler (`/automod note`), erscheinen auch bei `/automod strikes`
 - **Ankündigungen:** Regel-Hinweise alle 20 Minuten im Chat (Texte einstellbar)
 
+### Auto-Reconnect-Erkennung (NoRisk Client)
+
+Der NoRisk Client verbindet sich nach einem Abbruch automatisch neu: nach **5 s**, bei erneutem
+Fehlschlag nach **10 s**, **15 s**, **30 s** und danach alle **60 s**. Wer z. B. wegen AFK-Timeout
+gekickt wird, ist also nach rund 5 s wieder da. SimpleAutoMod erkennt diese Abstände:
+
+- **wahrscheinlich:** Login rund 5 s nach dem Verbindungsende
+- **sicher:** mehrere Stufen in Folge (5 → 10 → 15 …)
+
+Meldung ingame, im Log und auf Discord, mit Abstand und (falls bekannt) AFK-Kick davor.
+Optional (`reconnect.blockSeconds`) wird ein erkannter Auto-Reconnect direkt wieder getrennt,
+standardmäßig nur nach einem AFK-Kick. AFK-Bots kommen in `reconnect.exemptPlayers`.
+
+Es gibt zwei Teile:
+- **Survival (Fabric-Mod):** sieht Reconnects bis auf den Server und erkennt AFK-Kicks
+  (über `player-idle-timeout` in `server.properties`)
+- **Velocity-Plugin** `simpleautomod-velocity-<version>.jar`: sieht auch Versuche, die nie beim
+  Survival ankommen (z. B. während eines Neustarts), und den genauen Kick-Grund. Config in
+  `plugins/simpleautomod-velocity/config.json`, Log in `automod.log` daneben,
+  `/automodproxy` lädt neu (Permission `simpleautomod.admin`), Meldungen an Spieler mit
+  `simpleautomod.alerts` oder in `alertPlayers`
+
 **Strafpunkte und Eskalation** (Standard)
 
 | Punkte | Folge |

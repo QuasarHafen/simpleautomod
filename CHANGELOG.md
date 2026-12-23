@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.1]
+- Auto-Reconnect-Erkennung für den NoRisk Client (Abstände 5 s, 10 s, 15 s, 30 s, 60 s):
+  „wahrscheinlich“ bei Login rund 5 s nach dem Abbruch, „sicher“ bei mehreren Stufen in Folge
+- Survival: erkennt zusätzlich, ob der Spieler vorher wegen AFK-Timeout gekickt wurde
+- Neues **Velocity-Plugin** (`simpleautomod-velocity`): erkennt Auto-Reconnects schon am Proxy,
+  mit Kick-Grund, eigener Config, Log und Discord-Webhook
+- Optional: erkannte Auto-Reconnects (z. B. nach AFK-Kick) für eine Zeit ablehnen
+- Neuer Config-Bereich `reconnect`
+
 ## [1.1.0]
 - `/automod trusts [spieler]`: Admins sehen, wer wem bei der Grief-Erkennung vertraut
 - `/report <spieler> <grund>` für alle Spieler (Cooldown, Meldung ingame/Log/Discord)
