@@ -17,6 +17,9 @@ processResources {
     filesMatching("fabric.mod.json") { expand "version": project.version }
 }
 
+// Gemeinsamer Code (Auto-Reconnect-Erkennung) fuer Fabric-Mod und Velocity-Plugin
+sourceSets.main.java.srcDir 'common/src/main/java'
+
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(25)
 }

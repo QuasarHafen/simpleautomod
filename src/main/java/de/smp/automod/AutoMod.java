@@ -54,6 +54,7 @@ public class AutoMod implements ModInitializer {
 
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(server, handler.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            ReconnectWatch.onDisconnect(server, handler.getPlayer());
             UUID u = handler.getPlayer().getUUID();
             ChatFilter.forget(u);
             BlockWatch.forget(u);
@@ -98,6 +99,7 @@ public class AutoMod implements ModInitializer {
     static void reload() {
         config = AutoModConfig.load();
         ChatFilter.rebuild();
+        ReconnectWatch.reload();
     }
 
     // ================================================================ Events
@@ -106,6 +108,7 @@ public class AutoMod implements ModInitializer {
         String uuid = p.getUUID().toString();
         String name = p.getName().getString();
         if (!data.names.containsKey(uuid)) ServerHelpers.onFirstJoin(server, p);
+        ReconnectWatch.onJoin(server, p);
         if (!name.equals(data.names.get(uuid))) {
             data.names.put(uuid, name);
             dirty = true;
@@ -117,6 +120,14 @@ public class AutoMod implements ModInitializer {
         ticks++;
         BlockWatch.tick(server);
         ServerHelpers.tick(server, ticks);
+        if (!later.isEmpty()) {
+            List<Later> due = new ArrayList<>();
+            later.removeIf(l -> { if (ticks >= l.at()) { due.add(l); return true; } return false; });
+            for (Later l : due) {
+                try { l.action().run(); } catch (Exception e) { LOG.warn("Verzoegerte Aktion fehlgeschlagen", e); }
+            }
+        }
+        if (ticks % 6000 == 0) ReconnectWatch.cleanup(); // alle 5 min
 
         if (!pendingJoin.isEmpty()) {
             List<UUID> due = new ArrayList<>();
@@ -132,6 +143,14 @@ public class AutoMod implements ModInitializer {
         if (ticks % 1200 == 0) BlockWatch.flushOwnerNotes(server);       // jede Minute
         if (dirty && ticks % 600 == 0) { ModData.save(data); dirty = false; }  // alle 30 s
         if (BlockWatch.owners.dirty && ticks % 12000 == 0) BlockWatch.owners.save(); // alle 10 min
+    }
+
+    private record Later(long at, Runnable action) {}
+    private static final List<Later> later = new ArrayList<>();
+
+    /** Fuehrt {@code action} in {@code delayTicks} Ticks auf dem Server-Thread aus. */
+    static void later(int delayTicks, Runnable action) {
+        later.add(new Later(ticks + Math.max(1, delayTicks), action));
     }
 
     static void saveAll() {

@@ -29,6 +29,7 @@ public class AutoModConfig {
     Danger danger = new Danger();
     Kills kills = new Kills();
     Announcements announcements = new Announcements();
+    Reconnect reconnect = new Reconnect();
 
     // ------------------------------------------------------------------ Bereiche
 
@@ -221,6 +222,28 @@ public class AutoModConfig {
             "§7Lies dir die Serverregeln durch und hab Spass auf Kriese SMP!"));
     }
 
+    static class Reconnect {
+        /** Auto-Reconnect (NoRisk Client: 5 s, 10 s, 15 s, 30 s, dann 60 s) erkennen. */
+        boolean enabled = true;
+        /** Admins/Log/Discord benachrichtigen. */
+        boolean alert = true;
+        /** Nur melden, wenn mehrere Stufen in Folge passen (weniger Fehlalarme, erkennt aber den einfachen AFK-Kick nicht). */
+        boolean onlyCertain = false;
+        /** Strafpunkte pro Erkennung (0 = keine). */
+        int strikePoints = 0;
+        /**
+         * Erkannten Auto-Reconnect direkt wieder trennen, so viele Sekunden lang nach dem letzten Verbindungsende (0 = aus).
+         * Der Client probiert es dann mit 10 s, 15 s, 30 s, 60 s weiter.
+         */
+        int blockSeconds = 0;
+        /** Nur blockieren, wenn der Spieler vorher wegen AFK-Timeout (server.properties: player-idle-timeout) rausflog. */
+        boolean blockOnlyAfterAfk = true;
+        /** Diese Spieler (z. B. AFK-Bots) werden ignoriert. */
+        List<String> exemptPlayers = new ArrayList<>();
+        /** Abstaende und Toleranzen der Erkennung. */
+        de.smp.automod.common.ReconnectDetector.Settings detection = new de.smp.automod.common.ReconnectDetector.Settings();
+    }
+
     // ------------------------------------------------------------------ IO
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -247,6 +270,8 @@ public class AutoModConfig {
         if (c.danger == null) c.danger = new Danger();
         if (c.kills == null) c.kills = new Kills();
         if (c.announcements == null) c.announcements = new Announcements();
+        if (c.reconnect == null) c.reconnect = new Reconnect();
+        if (c.reconnect.detection == null) c.reconnect.detection = new de.smp.automod.common.ReconnectDetector.Settings();
         if (c.xray.ores == null) c.xray.ores = new LinkedHashMap<>();
         c.strikes.escalation.sort((a, b) -> Integer.compare(a.points, b.points));
         save(c); // neue Felder ergaenzen

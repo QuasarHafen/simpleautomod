@@ -1,0 +1,41 @@
+// Velocity-Plugin: Auto-Reconnect-Erkennung auf dem Proxy
+plugins {
+    id 'java'
+}
+
+version = rootProject.mod_version
+group = rootProject.maven_group
+base { archivesName = 'simpleautomod-velocity' }
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://repo.papermc.io/repository/maven-public/' }
+}
+
+dependencies {
+    compileOnly "com.velocitypowered:velocity-api:${rootProject.velocity_api_version}"
+    annotationProcessor "com.velocitypowered:velocity-api:${rootProject.velocity_api_version}"
+}
+
+sourceSets.main.java.srcDir "${rootProject.projectDir}/common/src/main/java"
+
+// Velocity laeuft mit Java 21
+tasks.withType(JavaCompile).configureEach {
+    it.options.release = 21
+    it.options.encoding = 'UTF-8'
+}
+
+// Version in die Plugin-Klasse schreiben
+def generated = layout.buildDirectory.dir('generated/sources/version')
+tasks.register('generateVersion') {
+    def v = project.version.toString()
+    inputs.property 'version', v
+    outputs.dir generated
+    doLast {
+        def f = generated.get().file('de/smp/automod/velocity/BuildInfo.java').asFile
+        f.parentFile.mkdirs()
+        f.text = "package de.smp.automod.velocity;\nfinal class BuildInfo { static final String VERSION = \"${v}\"; private BuildInfo() {} }\n"
+    }
+}
+sourceSets.main.java.srcDir generated
+tasks.named('compileJava') { dependsOn 'generateVersion' }

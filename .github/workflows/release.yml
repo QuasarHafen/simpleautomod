@@ -47,7 +47,7 @@ jobs:
         run: |
           gradle build --no-daemon
           rm -f build/libs/*-sources.jar build/libs/*-dev.jar
-          ls -l build/libs
+          ls -l build/libs velocity/build/libs
 
       - name: Changelog-Abschnitt herausziehen
         env:
@@ -66,7 +66,9 @@ jobs:
         with:
           name: SimpleAutoMod ${{ steps.version.outputs.version }}
           body_path: release-notes.md
-          files: build/libs/*.jar
+          files: |
+            build/libs/*.jar
+            velocity/build/libs/*.jar
 
       - name: Auf Modrinth / CurseForge veröffentlichen
         if: ${{ env.MODRINTH_ID != '' || env.CURSEFORGE_ID != '' }}
