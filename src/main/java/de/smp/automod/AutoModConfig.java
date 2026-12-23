@@ -24,6 +24,11 @@ public class AutoModConfig {
     Xray xray = new Xray();
     Grief grief = new Grief();
     Strikes strikes = new Strikes();
+    Reports reports = new Reports();
+    Joins joins = new Joins();
+    Danger danger = new Danger();
+    Kills kills = new Kills();
+    Announcements announcements = new Announcements();
 
     // ------------------------------------------------------------------ Bereiche
 
@@ -167,6 +172,55 @@ public class AutoModConfig {
         }
     }
 
+    static class Reports {
+        /** /report <spieler> <grund> fuer alle Spieler. */
+        boolean enabled = true;
+        /** Wartezeit zwischen zwei Reports desselben Spielers. */
+        int cooldownSeconds = 60;
+    }
+
+    static class Joins {
+        /** Meldung, wenn ein Spieler zum ersten Mal auf den Server kommt (seit Installation der Mod). */
+        boolean alertFirstJoin = true;
+        /** Begruessung im Chat fuer neue Spieler, leer = aus. Platzhalter {player}. */
+        String welcomeMessage = "§aWillkommen auf Kriese SMP, §f{player}§a! §7Regeln: kein Griefen, kein Klauen, kein X-Ray. Probleme? §f/report";
+    }
+
+    static class Danger {
+        /** Lava, Feuer und TNT in der Naehe fremder Bauten melden. */
+        boolean enabled = true;
+        /** Suchradius um die Stelle, an der das Item benutzt wird. */
+        int radius = 4;
+        /** Ab so vielen fremden Bloecken im Radius gilt es als "an einem fremden Bau". */
+        int minForeignBlocks = 3;
+        List<String> items = new ArrayList<>(List.of(
+            "minecraft:lava_bucket", "minecraft:flint_and_steel", "minecraft:fire_charge", "minecraft:tnt"));
+        /** Strafpunkte pro Meldung (0 = nur melden). */
+        int strikePoints = 0;
+        /** Hoechstens eine Meldung pro Spieler in so vielen Sekunden. */
+        int cooldownSeconds = 30;
+    }
+
+    static class Kills {
+        /** Meldung, wenn ein Spieler einen anderen toetet. */
+        boolean alertPvp = true;
+        int pvpStrikePoints = 0;
+        /** Meldung, wenn jemand ein fremdes gezaehmtes Tier (Hund, Katze, Pferd ...) toetet. */
+        boolean alertPetKill = true;
+        int petKillStrikePoints = 2;
+    }
+
+    static class Announcements {
+        /** Regelmaessige Hinweise im Chat. */
+        boolean enabled = true;
+        int intervalMinutes = 20;
+        List<String> messages = new ArrayList<>(List.of(
+            "§7Griefing, Klauen und X-Ray werden automatisch erkannt und gemeldet.",
+            "§7Freunde duerfen an deinen Bauten mitarbeiten? §f/automod trust <name>",
+            "§7Probleme mit einem Spieler? §f/report <name> <grund> §7– die Admins bekommen eine Nachricht.",
+            "§7Lies dir die Serverregeln durch und hab Spass auf Kriese SMP!"));
+    }
+
     // ------------------------------------------------------------------ IO
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -188,6 +242,11 @@ public class AutoModConfig {
         if (c.xray == null) c.xray = new Xray();
         if (c.grief == null) c.grief = new Grief();
         if (c.strikes == null) c.strikes = new Strikes();
+        if (c.reports == null) c.reports = new Reports();
+        if (c.joins == null) c.joins = new Joins();
+        if (c.danger == null) c.danger = new Danger();
+        if (c.kills == null) c.kills = new Kills();
+        if (c.announcements == null) c.announcements = new Announcements();
         if (c.xray.ores == null) c.xray.ores = new LinkedHashMap<>();
         c.strikes.escalation.sort((a, b) -> Integer.compare(a.points, b.points));
         save(c); // neue Felder ergaenzen

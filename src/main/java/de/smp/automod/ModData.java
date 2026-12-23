@@ -29,6 +29,22 @@ public class ModData {
     Map<String, Set<String>> trust = new LinkedHashMap<>();
     /** UUID -> Befehle, die beim naechsten Login ausgefuehrt werden (Spieler war offline) */
     Map<String, List<String>> pending = new LinkedHashMap<>();
+    /** UUID -> Admin-Notizen */
+    Map<String, List<Note>> notes = new LinkedHashMap<>();
+
+    static class Note {
+        long time;
+        String by;
+        String text;
+
+        Note() {}
+
+        Note(long time, String by, String text) {
+            this.time = time;
+            this.by = by;
+            this.text = text;
+        }
+    }
 
     static class Strike {
         long time;
@@ -103,10 +119,12 @@ public class ModData {
             if (d.mutes == null) d.mutes = new LinkedHashMap<>();
             if (d.trust == null) d.trust = new LinkedHashMap<>();
             if (d.pending == null) d.pending = new LinkedHashMap<>();
+            if (d.notes == null) d.notes = new LinkedHashMap<>();
             // Gson liefert eigene Set-/List-Typen, fuer Aenderungen in normale Collections umwandeln
             d.trust.replaceAll((k, v) -> new LinkedHashSet<>(v));
             d.strikes.replaceAll((k, v) -> new ArrayList<>(v));
             d.pending.replaceAll((k, v) -> new ArrayList<>(v));
+            d.notes.replaceAll((k, v) -> new ArrayList<>(v));
             return d;
         } catch (Exception e) {
             AutoMod.LOG.error("Konnte {} nicht lesen – starte mit leeren Daten", FILE, e);

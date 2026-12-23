@@ -2,6 +2,7 @@ package de.smp.automod;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -51,11 +52,12 @@ public class AutoMod implements ModInitializer {
         ServerTickEvents.END_SERVER_TICK.register(AutoMod::tick);
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> saveAll());
 
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(handler.getPlayer()));
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> onJoin(server, handler.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             UUID u = handler.getPlayer().getUUID();
             ChatFilter.forget(u);
             BlockWatch.forget(u);
+            ServerHelpers.forget(u);
             pendingJoin.remove(u);
         });
 
@@ -79,12 +81,16 @@ public class AutoMod implements ModInitializer {
                 BlockPos pos = hit.getBlockPos();
                 BlockWatch.onUseBlock(level.getServer(), sp, level, pos);
                 ItemStack stack = player.getItemInHand(hand);
+                ServerHelpers.onUseDangerous(level.getServer(), sp, level, pos, stack);
                 if (stack.getItem() instanceof BlockItem bi) {
                     BlockWatch.beforePlace(sp, level, pos, pos.relative(hit.getDirection()), bi.getBlock());
                 }
             }
             return InteractionResult.PASS;
         });
+
+        // PvP- und Haustier-Kills
+        ServerLivingEntityEvents.AFTER_DEATH.register(ServerHelpers::onDeath);
 
         LOG.info("SimpleAutoMod geladen");
     }
@@ -96,9 +102,10 @@ public class AutoMod implements ModInitializer {
 
     // ================================================================ Events
 
-    private static void onJoin(ServerPlayer p) {
+    private static void onJoin(MinecraftServer server, ServerPlayer p) {
         String uuid = p.getUUID().toString();
         String name = p.getName().getString();
+        if (!data.names.containsKey(uuid)) ServerHelpers.onFirstJoin(server, p);
         if (!name.equals(data.names.get(uuid))) {
             data.names.put(uuid, name);
             dirty = true;
@@ -109,6 +116,7 @@ public class AutoMod implements ModInitializer {
     private static void tick(MinecraftServer server) {
         ticks++;
         BlockWatch.tick(server);
+        ServerHelpers.tick(server, ticks);
 
         if (!pendingJoin.isEmpty()) {
             List<UUID> due = new ArrayList<>();

@@ -35,10 +35,15 @@ import java.util.UUID;
  *   /automod mute <spieler> <dauer> [grund]
  *   /automod unmute <spieler>
  *   /automod owner <x y z>                Wer hat diesen Block gesetzt?
+ *   /automod trusts [spieler]             Wer vertraut wem (Grief-Ausnahmen)
+ *   /automod note <spieler> <text>        Admin-Notiz anlegen
+ *   /automod notes <spieler>              Admin-Notizen anzeigen
+ *   /automod delnote <spieler> <nr>       Notiz loeschen
  * Alle Spieler:
  *   /automod trust <spieler>              darf deine Bloecke/Kisten nutzen, ohne gemeldet zu werden
  *   /automod untrust <spieler>
  *   /automod trustlist
+ *   /report <spieler> <grund>             Spieler an die Admins melden
  */
 final class AutoModCommands {
 
@@ -80,6 +85,21 @@ final class AutoModCommands {
             .then(Commands.literal("owner").requires(Notifier.ADMIN)
                 .then(Commands.argument("pos", BlockPosArgument.blockPos())
                     .executes(AutoModCommands::owner)))
+            .then(Commands.literal("trusts").requires(Notifier.ADMIN)
+                .executes(c -> trustsOverview(c, null))
+                .then(Commands.argument("spieler", StringArgumentType.word()).suggests(KNOWN)
+                    .executes(c -> trustsOverview(c, StringArgumentType.getString(c, "spieler")))))
+            .then(Commands.literal("note").requires(Notifier.ADMIN)
+                .then(Commands.argument("spieler", StringArgumentType.word()).suggests(KNOWN)
+                    .then(Commands.argument("text", StringArgumentType.greedyString())
+                        .executes(AutoModCommands::addNote))))
+            .then(Commands.literal("notes").requires(Notifier.ADMIN)
+                .then(Commands.argument("spieler", StringArgumentType.word()).suggests(KNOWN)
+                    .executes(AutoModCommands::showNotes)))
+            .then(Commands.literal("delnote").requires(Notifier.ADMIN)
+                .then(Commands.argument("spieler", StringArgumentType.word()).suggests(KNOWN)
+                    .then(Commands.argument("nr", IntegerArgumentType.integer(1))
+                        .executes(AutoModCommands::delNote))))
             .then(Commands.literal("trust")
                 .then(Commands.argument("spieler", StringArgumentType.word()).suggests(KNOWN)
                     .executes(c -> trust(c, true))))
@@ -87,6 +107,103 @@ final class AutoModCommands {
                 .then(Commands.argument("spieler", StringArgumentType.word()).suggests(KNOWN)
                     .executes(c -> trust(c, false))))
             .then(Commands.literal("trustlist").executes(AutoModCommands::trustList)));
+
+        d.register(Commands.literal("report")
+            .then(Commands.argument("spieler", StringArgumentType.word())
+                .suggests((c, b) -> SharedSuggestionProvider.suggest(
+                    c.getSource().getServer().getPlayerList().getPlayers().stream().map(p -> p.getName().getString()).toList(), b))
+                .then(Commands.argument("grund", StringArgumentType.greedyString())
+                    .executes(AutoModCommands::report))));
+    }
+
+    // ================================================================ Reports, Vertrauen, Notizen
+
+    private static int report(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer self = c.getSource().getPlayerOrException();
+        String target = StringArgumentType.getString(c, "spieler");
+        String error = ServerHelpers.report(c.getSource().getServer(), self, target, StringArgumentType.getString(c, "grund"));
+        if (error != null) {
+            c.getSource().sendFailure(Component.literal(AutoMod.PREFIX + "§c" + error));
+            return 0;
+        }
+        ok(c.getSource(), "§aDanke! Deine Meldung ueber §f" + target + "§a ist bei den Admins angekommen.");
+        return 1;
+    }
+
+    private static int trustsOverview(CommandContext<CommandSourceStack> c, String name) {
+        ModData d = AutoMod.data;
+        if (name == null) {
+            if (d.trust.isEmpty()) {
+                ok(c.getSource(), "§7Niemand hat jemandem vertraut.");
+                return 1;
+            }
+            StringBuilder b = new StringBuilder("§6Vertrauen (Besitzer §7-> §6darf abbauen/Kisten nutzen):");
+            for (Map.Entry<String, Set<String>> e : d.trust.entrySet()) {
+                b.append("\n §f").append(d.name(e.getKey())).append(" §7-> §f")
+                    .append(String.join(", ", e.getValue().stream().map(d::name).toList()));
+            }
+            ok(c.getSource(), b.toString());
+            return 1;
+        }
+        String uuid = resolve(c);
+        if (uuid == null) return 0;
+        List<String> trusts = d.trust.getOrDefault(uuid, Set.of()).stream().map(d::name).toList();
+        List<String> trustedBy = new ArrayList<>();
+        for (Map.Entry<String, Set<String>> e : d.trust.entrySet()) {
+            if (e.getValue().contains(uuid)) trustedBy.add(d.name(e.getKey()));
+        }
+        ok(c.getSource(), "§6" + d.name(uuid)
+            + "\n §7vertraut: §f" + (trusts.isEmpty() ? "niemandem" : String.join(", ", trusts))
+            + "\n §7wird vertraut von: §f" + (trustedBy.isEmpty() ? "niemandem" : String.join(", ", trustedBy)));
+        return 1;
+    }
+
+    private static int addNote(CommandContext<CommandSourceStack> c) {
+        String uuid = resolve(c);
+        if (uuid == null) return 0;
+        String text = StringArgumentType.getString(c, "text");
+        List<ModData.Note> list = AutoMod.data.notes.computeIfAbsent(uuid, k -> new ArrayList<>());
+        list.add(new ModData.Note(System.currentTimeMillis(), c.getSource().getTextName(), text));
+        AutoMod.dirty = true;
+        Notifier.log("Notiz", c.getSource().getTextName() + " ueber " + AutoMod.data.name(uuid) + ": " + text);
+        int n = list.size();
+        ok(c.getSource(), "§aNotiz #" + n + " fuer §f" + AutoMod.data.name(uuid) + "§a gespeichert.");
+        return 1;
+    }
+
+    private static int showNotes(CommandContext<CommandSourceStack> c) {
+        String uuid = resolve(c);
+        if (uuid == null) return 0;
+        ok(c.getSource(), "§6Notizen zu " + AutoMod.data.name(uuid) + ":" + notesText(uuid));
+        return 1;
+    }
+
+    private static int delNote(CommandContext<CommandSourceStack> c) {
+        String uuid = resolve(c);
+        if (uuid == null) return 0;
+        int nr = IntegerArgumentType.getInteger(c, "nr");
+        List<ModData.Note> list = AutoMod.data.notes.get(uuid);
+        if (list == null || nr > list.size()) {
+            c.getSource().sendFailure(Component.literal(AutoMod.PREFIX + "§cDiese Notiz gibt es nicht."));
+            return 0;
+        }
+        list.remove(nr - 1);
+        if (list.isEmpty()) AutoMod.data.notes.remove(uuid);
+        AutoMod.dirty = true;
+        ok(c.getSource(), "§aNotiz #" + nr + " geloescht.");
+        return 1;
+    }
+
+    private static String notesText(String uuid) {
+        List<ModData.Note> list = AutoMod.data.notes.getOrDefault(uuid, List.of());
+        if (list.isEmpty()) return " §7keine";
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < list.size(); i++) {
+            ModData.Note n = list.get(i);
+            b.append("\n §7#").append(i + 1).append(" ").append(DATE.format(Instant.ofEpochMilli(n.time)))
+                .append(" §8(").append(n.by).append(") §f").append(n.text);
+        }
+        return b.toString();
     }
 
     // ================================================================ Admin
@@ -145,6 +262,7 @@ final class AutoModCommands {
         }
         ModData.Mute m = AutoMod.data.activeMute(uuid, now);
         if (m != null) b.append("\n §cGemutet: §f").append(m.reason);
+        if (AutoMod.data.notes.containsKey(uuid)) b.append("\n §6Notizen:").append(notesText(uuid));
         ok(c.getSource(), b.toString());
         return 1;
     }

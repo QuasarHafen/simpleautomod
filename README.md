@@ -35,6 +35,18 @@ Spieler brauchen **keine** Mod auf dem Client.
 - `/automod trust <spieler>`: Freunde/Mitbewohner werden nicht gemeldet
 - Felder, Fackeln usw. zählen nicht (einstellbar)
 
+- **Lava, Feuer und TNT** an fremden Bauten werden gemeldet
+- `/automod trusts [spieler]`: Admins sehen, wer wem vertraut
+
+### Server-Helfer
+
+- **`/report <spieler> <grund>`** für alle Spieler, landet ingame, im Log und auf Discord (mit Cooldown)
+- **Neue Spieler:** Meldung beim ersten Join und eine Begrüßung mit den wichtigsten Regeln
+- **PvP- und Haustier-Kills:** Meldung, wenn jemand einen Spieler oder ein fremdes gezähmtes Tier tötet.
+  Der Besitzer wird benachrichtigt, für Haustier-Kills gibt es standardmäßig 2 Strafpunkte
+- **Admin-Notizen** pro Spieler (`/automod note`), erscheinen auch bei `/automod strikes`
+- **Ankündigungen:** Regel-Hinweise alle 20 Minuten im Chat (Texte einstellbar)
+
 **Strafpunkte und Eskalation** (Standard)
 
 | Punkte | Folge |
@@ -64,6 +76,11 @@ Punkte verfallen nach 7 Tagen. Ist ein Spieler offline, wird die Strafe beim nä
 | `/automod trust <spieler>` | alle | darf deine Blöcke/Kisten nutzen |
 | `/automod untrust <spieler>` | alle | |
 | `/automod trustlist` | alle | |
+| `/automod trusts [spieler]` | OP | wer vertraut wem (alle oder ein Spieler) |
+| `/automod note <spieler> <text>` | OP | Admin-Notiz anlegen |
+| `/automod notes <spieler>` | OP | Notizen anzeigen |
+| `/automod delnote <spieler> <nr>` | OP | Notiz löschen |
+| `/report <spieler> <grund>` | alle | Spieler an die Admins melden |
 
 OPs (Level 2) sind standardmäßig von Filter und Strafen ausgenommen (`exemptOps`).
 
