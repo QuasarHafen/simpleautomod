@@ -12,6 +12,12 @@ filtert den Chat, erkennt X-Ray- und Grief-Verdacht, vergibt Strafpunkte und esk
 automatisch bis ins Jail ([SimpleJail](https://github.com/QuasarHafen/simplejail)).
 Spieler brauchen **keine** Mod auf dem Client.
 
+> [!NOTE]
+> **Downloads gibt es auch auf [Modrinth](https://modrinth.com/mod/simpleautomod) und
+> [CurseForge](https://www.curseforge.com/minecraft/mc-mods/simplewarden).**
+> Alle drei Seiten bekommen bei jedem Release dieselbe Jar. Wer Updates automatisch
+> über einen Launcher oder AutoModpack bezieht, nimmt am besten Modrinth.
+
 ## Funktionen
 
 ### Chat-Filter
@@ -61,6 +67,7 @@ Optional (`reconnect.blockSeconds`) wird ein erkannter Auto-Reconnect direkt wie
 standardmäßig nur nach einem AFK-Kick. AFK-Bots kommen in `reconnect.exemptPlayers`.
 
 Es gibt zwei Teile:
+
 - **Survival (Fabric-Mod):** sieht Reconnects bis auf den Server und erkennt AFK-Kicks
   (über `player-idle-timeout` in `server.properties`)
 - **Velocity-Plugin** `simpleautomod-velocity-<version>.jar`: sieht auch Versuche, die nie beim
